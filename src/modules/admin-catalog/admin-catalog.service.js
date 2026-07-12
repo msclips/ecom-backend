@@ -20,6 +20,7 @@ function shapeStoreProductRow(row) {
     price: Number(row.price),
     stock_qty: Number(row.stock_qty),
     is_available: row.is_available,
+    min_qty: row.min_qty !== undefined && row.min_qty !== null ? Number(row.min_qty) : null,
   };
 }
 
@@ -92,6 +93,7 @@ async function createProduct(input) {
         unit: input.unit,
         step: input.step,
         image_url: input.image_url,
+        min_qty: input.min_qty,
       });
     } catch (err) {
       if (err.code === UNIQUE_VIOLATION) {
@@ -117,6 +119,7 @@ async function createProduct(input) {
       unit: product.unit,
       step: product.step,
       image_url: product.image_url,
+      min_qty: product.min_qty,
       price: storeProduct.price,
       stock_qty: storeProduct.stock_qty,
       is_available: storeProduct.is_available,
@@ -136,6 +139,7 @@ async function updateProduct(id, input) {
     if (input.unit !== undefined) data.unit = input.unit;
     if (input.step !== undefined) data.step = input.step;
     if (input.image_url !== undefined) data.image_url = input.image_url;
+    if (input.min_qty !== undefined) data.min_qty = input.min_qty;
     if (input.categoryId || input.categoryName) {
       const category = await resolveCategory(trx, input);
       data.category_id = category.id;
@@ -158,6 +162,7 @@ async function updateProduct(id, input) {
       unit: updated.unit,
       step: Number(updated.step),
       image_url: updated.image_url,
+      min_qty: updated.min_qty !== undefined && updated.min_qty !== null ? Number(updated.min_qty) : null,
     };
   });
 }
@@ -168,8 +173,26 @@ async function updateStoreProduct(id, data) {
   if (!existing) {
     throw ApiError.notFound('store_product not found', 'STORE_PRODUCT_NOT_FOUND');
   }
-  const updated = await repository.updateStoreProduct(db, id, data);
-  return shapeStoreProduct(updated);
+
+  const { min_qty, ...storeProductData } = data;
+
+  let updatedStoreProductRow;
+  await db.transaction(async (trx) => {
+    if (min_qty !== undefined) {
+      await repository.updateProduct(trx, existing.product_id, { min_qty });
+    }
+    if (Object.keys(storeProductData).length > 0) {
+      updatedStoreProductRow = await repository.updateStoreProduct(trx, id, storeProductData);
+    } else {
+      updatedStoreProductRow = await repository.findStoreProductById(trx, id);
+    }
+  });
+
+  const shaped = shapeStoreProduct(updatedStoreProductRow);
+  if (min_qty !== undefined) {
+    shaped.min_qty = min_qty !== null ? Number(min_qty) : null;
+  }
+  return shaped;
 }
 
 // Bulk "morning price update" — apply every update in ONE transaction. If any
@@ -190,9 +213,22 @@ async function bulkUpdateStoreProducts(updates) {
 
     const results = [];
     for (const update of updates) {
-      const { store_product_id: storeProductId, ...fields } = update;
-      const updated = await repository.updateStoreProduct(trx, storeProductId, fields);
-      results.push(shapeStoreProduct(updated));
+      const { store_product_id: storeProductId, min_qty, ...fields } = update;
+      if (min_qty !== undefined) {
+        const storeProduct = await repository.findStoreProductById(trx, storeProductId);
+        await repository.updateProduct(trx, storeProduct.product_id, { min_qty });
+      }
+      let updated;
+      if (Object.keys(fields).length > 0) {
+        updated = await repository.updateStoreProduct(trx, storeProductId, fields);
+      } else {
+        updated = await repository.findStoreProductById(trx, storeProductId);
+      }
+      const shaped = shapeStoreProduct(updated);
+      if (min_qty !== undefined) {
+        shaped.min_qty = min_qty !== null ? Number(min_qty) : null;
+      }
+      results.push(shaped);
     }
     return results;
   });

@@ -26,6 +26,18 @@ function requirePositiveNumber(body, field) {
   return value;
 }
 
+function optionalPositiveNumber(body, field) {
+  const value = body?.[field];
+  if (value === undefined || value === null || String(value).trim() === '') {
+    return null;
+  }
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) {
+    throw ApiError.badRequest(`${field} must be a positive number`, 'FIELD_INVALID');
+  }
+  return num;
+}
+
 function requireNonNegativeNumber(body, field) {
   const value = Number(body?.[field]);
   if (!Number.isFinite(value) || value < 0) {
@@ -87,6 +99,7 @@ function validateCreateProduct(body) {
   const price = requirePositiveNumber(body, 'price');
   const stock_qty = requireNonNegativeNumber(body, 'stock_qty');
   const is_available = body?.is_available === undefined ? true : validateBoolean(body, 'is_available');
+  const min_qty = optionalPositiveNumber(body, 'min_qty');
 
   return {
     name,
@@ -99,6 +112,7 @@ function validateCreateProduct(body) {
     price,
     stock_qty,
     is_available,
+    min_qty,
   };
 }
 
@@ -113,6 +127,7 @@ function validateUpdateProduct(body) {
   if (body?.unit !== undefined) data.unit = requireString(body, 'unit');
   if (body?.step !== undefined) data.step = requirePositiveNumber(body, 'step');
   if (body?.image_url !== undefined) data.image_url = optionalString(body, 'image_url');
+  if (body?.min_qty !== undefined) data.min_qty = optionalPositiveNumber(body, 'min_qty');
 
   if (Object.keys(data).length === 0) {
     throw ApiError.badRequest('At least one field must be provided', 'NO_FIELDS');
@@ -129,10 +144,11 @@ function validateStoreProductUpdate(body) {
   if (body?.price !== undefined) data.price = requirePositiveNumber(body, 'price');
   if (body?.stock_qty !== undefined) data.stock_qty = requireNonNegativeNumber(body, 'stock_qty');
   if (body?.is_available !== undefined) data.is_available = validateBoolean(body, 'is_available');
+  if (body?.min_qty !== undefined) data.min_qty = optionalPositiveNumber(body, 'min_qty');
 
   if (Object.keys(data).length === 0) {
     throw ApiError.badRequest(
-      'At least one of price, stock_qty, is_available is required',
+      'At least one of price, stock_qty, is_available, min_qty is required',
       'NO_FIELDS'
     );
   }
@@ -155,9 +171,12 @@ function validateBulkUpdate(body) {
     if (item.is_available !== undefined) {
       data.is_available = validateBoolean(item, 'is_available');
     }
+    if (item.min_qty !== undefined) {
+      data.min_qty = optionalPositiveNumber(item, 'min_qty');
+    }
     if (Object.keys(data).length === 1) {
       throw ApiError.badRequest(
-        `updates[${index}] must include price, stock_qty, or is_available`,
+        `updates[${index}] must include price, stock_qty, is_available, or min_qty`,
         'NO_FIELDS'
       );
     }

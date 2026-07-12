@@ -16,6 +16,7 @@ function baseProductQuery(storeId) {
       'p.unit',
       'p.step',
       'p.image_url',
+      'p.min_qty',
       'sp.price',
       'sp.stock_qty',
       'sp.is_available'
