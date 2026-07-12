@@ -13,6 +13,7 @@ const adminCatalogRoutes = require('../modules/admin-catalog/admin-catalog.route
 const adminOrdersRoutes = require('../modules/admin-orders/admin-orders.routes');
 const adminSlotsRoutes = require('../modules/admin-slots/admin-slots.routes');
 const adminServiceableAreasRoutes = require('../modules/admin-serviceable-areas/admin-serviceable-areas.routes');
+const adminDashboardRoutes = require('../modules/admin-dashboard/admin-dashboard.routes');
 
 const router = express.Router();
 
@@ -22,5 +23,6 @@ router.use('/', adminCatalogRoutes);
 router.use('/', adminOrdersRoutes);
 router.use('/', adminSlotsRoutes);
 router.use('/', adminServiceableAreasRoutes);
+router.use('/', adminDashboardRoutes);
 
 module.exports = router;
