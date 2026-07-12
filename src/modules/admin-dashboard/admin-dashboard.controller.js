@@ -21,7 +21,8 @@ const getDashboardStats = asyncHandler(async (req, res) => {
     end = end || today.toISOString().split('T')[0];
   }
 
-  const data = await service.getDashboardStats(storeId, start, end);
+  const orderType = req.query.order_type ? parseInt(req.query.order_type, 10) : null;
+  const data = await service.getDashboardStats(storeId, start, end, orderType);
   res.json(data);
 });
 

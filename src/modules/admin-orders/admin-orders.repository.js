@@ -31,4 +31,23 @@ function findOrderById(exec, id) {
     .first();
 }
 
-module.exports = { listOrdersForStore, findOrderById };
+function listCustomers() {
+  return db('users')
+    .where('role', 'customer')
+    .select('id', 'name', 'phone', 'email')
+    .orderBy('name', 'asc');
+}
+
+function listCustomerAddresses(userId) {
+  return db('addresses')
+    .where('user_id', userId)
+    .select('id', 'line1', 'line2', 'pincode', 'city')
+    .orderBy('id', 'asc');
+}
+
+module.exports = {
+  listOrdersForStore,
+  findOrderById,
+  listCustomers,
+  listCustomerAddresses,
+};

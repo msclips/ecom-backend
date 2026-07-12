@@ -2,7 +2,7 @@
 
 const repository = require('./admin-dashboard.repository');
 
-async function getDashboardStats(storeId, startDate, endDate) {
+async function getDashboardStats(storeId, startDate, endDate, orderType) {
   // Setup timestamps covering full days
   const parsedStartDate = new Date(startDate);
   parsedStartDate.setHours(0, 0, 0, 0);
@@ -22,15 +22,15 @@ async function getDashboardStats(storeId, startDate, endDate) {
     pincodeSalesRaw,
     fulfillmentRaw
   ] = await Promise.all([
-    repository.getOrdersCountInRange(storeId, parsedStartDate, parsedEndDate),
+    repository.getOrdersCountInRange(storeId, parsedStartDate, parsedEndDate, orderType),
     repository.getProductsCount(storeId),
     repository.getActiveSlotsCount(storeId),
     repository.getServiceablePincodesCount(storeId),
-    repository.getSalesByDay(storeId, parsedStartDate, parsedEndDate),
-    repository.getItemWiseSalesReport(storeId, parsedStartDate, parsedEndDate),
-    repository.getCategoryWiseSalesReport(storeId, parsedStartDate, parsedEndDate),
-    repository.getPincodeWiseSalesReport(storeId, parsedStartDate, parsedEndDate),
-    repository.getFulfillmentStats(storeId, parsedStartDate, parsedEndDate)
+    repository.getSalesByDay(storeId, parsedStartDate, parsedEndDate, orderType),
+    repository.getItemWiseSalesReport(storeId, parsedStartDate, parsedEndDate, orderType),
+    repository.getCategoryWiseSalesReport(storeId, parsedStartDate, parsedEndDate, orderType),
+    repository.getPincodeWiseSalesReport(storeId, parsedStartDate, parsedEndDate, orderType),
+    repository.getFulfillmentStats(storeId, parsedStartDate, parsedEndDate, orderType)
   ]);
 
   // Construct continuous daily sales series for the chart

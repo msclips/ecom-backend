@@ -2,11 +2,17 @@
 
 const db = require('../../db/connection');
 
-function getOrdersCountInRange(storeId, startDate, endDate) {
-  return db('orders')
+function getOrdersCountInRange(storeId, startDate, endDate, orderType) {
+  const query = db('orders')
     .where('store_id', storeId)
     .where('created_at', '>=', startDate)
-    .where('created_at', '<=', endDate)
+    .where('created_at', '<=', endDate);
+
+  if (orderType) {
+    query.where('order_type', orderType);
+  }
+
+  return query
     .count('id as count')
     .first()
     .then((r) => parseInt(r?.count || 0, 10));
@@ -36,11 +42,17 @@ function getServiceablePincodesCount(storeId) {
     .then((r) => parseInt(r?.count || 0, 10));
 }
 
-function getSalesByDay(storeId, startDate, endDate) {
-  return db('orders')
+function getSalesByDay(storeId, startDate, endDate, orderType) {
+  const query = db('orders')
     .where('store_id', storeId)
     .where('created_at', '>=', startDate)
-    .where('created_at', '<=', endDate)
+    .where('created_at', '<=', endDate);
+
+  if (orderType) {
+    query.where('order_type', orderType);
+  }
+
+  return query
     .select(
       db.raw("date(created_at) as sales_date"),
       db.raw('coalesce(sum(total), 0)::float as sales')
@@ -49,12 +61,18 @@ function getSalesByDay(storeId, startDate, endDate) {
     .orderBy('sales_date');
 }
 
-function getItemWiseSalesReport(storeId, startDate, endDate) {
-  return db('order_items as oi')
+function getItemWiseSalesReport(storeId, startDate, endDate, orderType) {
+  const query = db('order_items as oi')
     .join('orders as o', 'o.id', 'oi.order_id')
     .where('o.store_id', storeId)
     .where('o.created_at', '>=', startDate)
-    .where('o.created_at', '<=', endDate)
+    .where('o.created_at', '<=', endDate);
+
+  if (orderType) {
+    query.where('o.order_type', orderType);
+  }
+
+  return query
     .select(
       'oi.product_name',
       'oi.unit',
@@ -65,14 +83,20 @@ function getItemWiseSalesReport(storeId, startDate, endDate) {
     .orderBy('total_sales', 'desc');
 }
 
-function getCategoryWiseSalesReport(storeId, startDate, endDate) {
-  return db('order_items as oi')
+function getCategoryWiseSalesReport(storeId, startDate, endDate, orderType) {
+  const query = db('order_items as oi')
     .join('orders as o', 'o.id', 'oi.order_id')
     .join('products as p', 'p.id', 'oi.product_id')
     .join('categories as c', 'c.id', 'p.category_id')
     .where('o.store_id', storeId)
     .where('o.created_at', '>=', startDate)
-    .where('o.created_at', '<=', endDate)
+    .where('o.created_at', '<=', endDate);
+
+  if (orderType) {
+    query.where('o.order_type', orderType);
+  }
+
+  return query
     .select(
       'c.name as category_name',
       db.raw('coalesce(sum(oi.quantity), 0)::float as total_qty'),
@@ -82,12 +106,18 @@ function getCategoryWiseSalesReport(storeId, startDate, endDate) {
     .orderBy('total_sales', 'desc');
 }
 
-function getPincodeWiseSalesReport(storeId, startDate, endDate) {
-  return db('orders as o')
+function getPincodeWiseSalesReport(storeId, startDate, endDate, orderType) {
+  const query = db('orders as o')
     .join('addresses as a', 'a.id', 'o.address_id')
     .where('o.store_id', storeId)
     .where('o.created_at', '>=', startDate)
-    .where('o.created_at', '<=', endDate)
+    .where('o.created_at', '<=', endDate);
+
+  if (orderType) {
+    query.where('o.order_type', orderType);
+  }
+
+  return query
     .select(
       'a.pincode',
       db.raw('count(o.id)::int as orders_count'),
@@ -97,11 +127,17 @@ function getPincodeWiseSalesReport(storeId, startDate, endDate) {
     .orderBy('total_sales', 'desc');
 }
 
-function getFulfillmentStats(storeId, startDate, endDate) {
-  return db('orders as o')
+function getFulfillmentStats(storeId, startDate, endDate, orderType) {
+  const query = db('orders as o')
     .where('o.store_id', storeId)
     .where('o.created_at', '>=', startDate)
-    .where('o.created_at', '<=', endDate)
+    .where('o.created_at', '<=', endDate);
+
+  if (orderType) {
+    query.where('o.order_type', orderType);
+  }
+
+  return query
     .select(
       'o.status',
       db.raw('count(o.id)::int as count'),

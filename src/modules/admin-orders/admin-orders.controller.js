@@ -28,4 +28,31 @@ const updateStatus = asyncHandler(async (req, res) => {
   res.json({ order });
 });
 
-module.exports = { list, getOne, updateStatus };
+// GET /api/v1/admin/orders/customers
+const listCustomers = asyncHandler(async (req, res) => {
+  const customers = await service.listCustomers();
+  res.json({ count: customers.length, customers });
+});
+
+// GET /api/v1/admin/orders/customers/:userId/addresses
+const listCustomerAddresses = asyncHandler(async (req, res) => {
+  const userId = validation.validatePositiveInt(req.params.userId, 'userId', 'USER_ID');
+  const addresses = await service.listCustomerAddresses(userId);
+  res.json({ count: addresses.length, addresses });
+});
+
+// POST /api/v1/admin/orders
+const createOrder = asyncHandler(async (req, res) => {
+  const data = validation.validateCreateOrder(req.body);
+  const order = await service.createOrder(req.user.id, data);
+  res.status(201).json({ order });
+});
+
+module.exports = {
+  list,
+  getOne,
+  updateStatus,
+  listCustomers,
+  listCustomerAddresses,
+  createOrder,
+};

@@ -96,8 +96,8 @@ function revalidateCart({ store, storeProductRows, items }) {
   });
 
   subtotal = round2(subtotal);
-  const meetsMinimum = subtotal >= store.min_order_value;
-  const deliveryFee = subtotal >= store.free_delivery_over ? 0 : store.delivery_fee;
+  const meetsMinimum = subtotal >= Number(store.min_order_value);
+  const deliveryFee = subtotal >= Number(store.free_delivery_over) ? 0 : Number(store.delivery_fee);
   const total = round2(subtotal + deliveryFee);
 
   return {
